@@ -189,6 +189,24 @@
     border-color: var(--citrine-dark);
     color: var(--plum-dark);
   }
+  .op-toggle{
+    display:flex; gap:8px; margin: 16px 0 22px;
+  }
+  .op-btn{
+    flex:1;
+    background: #f2eef8;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    padding: 11px 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--plum);
+  }
+  .op-btn.active{
+    background: var(--citrine);
+    border-color: var(--citrine-dark);
+    color: var(--plum-dark);
+  }
   .picker-actions{
     display:flex; justify-content:center; gap:18px; margin-bottom: 6px;
   }
@@ -402,6 +420,10 @@
       <button class="link-btn" id="numbers-back" style="display:block;margin-bottom:14px;">← Change Mode</button>
       <h2 class="title-lg" style="font-size:26px;">Pick your numbers</h2>
       <p class="subtitle">Choose which tables to drill</p>
+      <div class="op-toggle">
+        <button class="op-btn" id="op-multiply-btn" data-op="multiply">✖ Multiplication</button>
+        <button class="op-btn" id="op-divide-btn" data-op="divide">➗ Division</button>
+      </div>
       <div class="picker-actions">
         <button class="link-btn" id="select-all">Select all</button>
         <button class="link-btn" id="clear-all">Clear</button>
@@ -601,12 +623,12 @@ function logTimeSpent(name, seconds){
   data.users[name].timeLog.push({ date: new Date().toISOString(), seconds: Math.round(seconds) });
   saveData(data);
 }
-function recordPracticeResult(name, numbersArr, correct, total){
+function recordPracticeResult(name, numbersArr, correct, total, operation){
   let data = loadData();
   data = ensureUser(data, name);
   const sortedNums = numbersArr.slice().sort((a,b)=>a-b);
-  const key = sortedNums.join(',');
-  const existing = data.users[name].practice[key] || { numbers: sortedNums, bestCorrect: 0, timesPlayed: 0, lastPlayed: null };
+  const key = operation + ':' + sortedNums.join(',');
+  const existing = data.users[name].practice[key] || { numbers: sortedNums, operation, bestCorrect: 0, timesPlayed: 0, lastPlayed: null };
   existing.timesPlayed++;
   existing.lastPlayed = new Date().toISOString();
   const isNewBest = correct > existing.bestCorrect;
@@ -620,6 +642,10 @@ function formatNumbersLabel(numbers){
   if(labels.length === 1) return labels[0];
   if(labels.length === 2) return labels[0] + ' & ' + labels[1];
   return labels.slice(0,-1).join(', ') + ' & ' + labels[labels.length-1];
+}
+function formatPracticeLabel(numbers, operation){
+  const opLabel = operation === 'divide' ? '÷' : '×';
+  return formatNumbersLabel(numbers) + ' (' + opLabel + ')';
 }
 function getPeriodBoundaries(){
   const now = new Date();
@@ -677,6 +703,7 @@ let currentAttempts = 0;
 
 // Drill (Practice Mode) state
 let drillNumbers = [];
+let drillOperation = 'multiply'; // 'multiply' | 'divide'
 let drillBag = [];
 let drillCorrect = 0;
 let drillTotal = 0;
@@ -764,6 +791,7 @@ function startGridMode(){
 }
 function startPracticeMode(){
   appMode = 'practice';
+  drillOperation = 'multiply';
   goToNumberPicker();
 }
 document.getElementById('mode-grid-btn').onclick = startGridMode;
@@ -773,6 +801,13 @@ document.getElementById('history-practice-btn').onclick = startPracticeMode;
 document.getElementById('numbers-back').onclick = goToModeSelect;
 
 /* ---------- NUMBER PICKER (Practice Mode) ---------- */
+function setOperation(op){
+  drillOperation = op;
+  document.getElementById('op-multiply-btn').classList.toggle('active', op === 'multiply');
+  document.getElementById('op-divide-btn').classList.toggle('active', op === 'divide');
+}
+document.getElementById('op-multiply-btn').onclick = () => setOperation('multiply');
+document.getElementById('op-divide-btn').onclick = () => setOperation('divide');
 function buildNumberGrid(){
   const grid = document.getElementById('num-grid');
   grid.innerHTML = '';
@@ -806,14 +841,15 @@ document.getElementById('clear-all').onclick = () => {
 };
 function goToNumberPicker(){
   buildNumberGrid();
+  setOperation(drillOperation);
   showScreen('screen-numbers');
 }
 document.getElementById('start-practice-btn').onclick = () => {
   setupDrill();
   showScreen('screen-drill');
   document.getElementById('drill-start-overlay').style.display = 'flex';
-  document.getElementById('drill-label-chip').textContent = formatNumbersLabel(drillNumbers);
-  document.getElementById('drill-overlay-sub').textContent = `1 minute · ${formatNumbersLabel(drillNumbers)} · answer as many as you can.`;
+  document.getElementById('drill-label-chip').textContent = formatPracticeLabel(drillNumbers, drillOperation);
+  document.getElementById('drill-overlay-sub').textContent = `1 minute · ${formatPracticeLabel(drillNumbers, drillOperation)} · answer as many as you can.`;
 };
 
 /* ---------- GRID MODE SETUP ---------- */
@@ -1023,7 +1059,7 @@ function setupDrill(){
   drillTimeLeft = 60;
   document.getElementById('drill-timer-chip').textContent = formatTime(drillTimeLeft);
   document.getElementById('drill-correct-chip').textContent = '✓ 0';
-  document.getElementById('drill-equation').textContent = '— × — = ?';
+  document.getElementById('drill-equation').textContent = drillOperation === 'divide' ? '— ÷ — = ?' : '— × — = ?';
   document.getElementById('drill-boxes-row').innerHTML = '';
 }
 function nextDrillFact(){
@@ -1036,14 +1072,24 @@ function nextDrillFact(){
   }
   drillCurrentFact = drillBag.pop();
   drillEntry = '';
-  drillRequired = String(drillCurrentFact.a * drillCurrentFact.b).length;
-  document.getElementById('drill-equation').textContent = `${drillCurrentFact.a} × ${drillCurrentFact.b} = ?`;
+  const { a, b } = drillCurrentFact;
+  let displayText, answer;
+  if(drillOperation === 'divide'){
+    displayText = `${a*b} ÷ ${a} = ?`;
+    answer = b;
+  } else {
+    displayText = `${a} × ${b} = ?`;
+    answer = a*b;
+  }
+  drillCurrentFact.answer = answer;
+  drillRequired = String(answer).length;
+  document.getElementById('drill-equation').textContent = displayText;
   renderDrillSlots(false);
 }
 function renderDrillSlots(showWrong){
   const row = document.getElementById('drill-boxes-row');
   row.innerHTML = '';
-  const answerStr = drillCurrentFact ? String(drillCurrentFact.a * drillCurrentFact.b) : '';
+  const answerStr = drillCurrentFact ? String(drillCurrentFact.answer) : '';
   for(let i=0;i<drillRequired;i++){
     const slot = document.createElement('div');
     slot.className = 'digit-slot';
@@ -1078,7 +1124,7 @@ document.getElementById('drill-keypad').addEventListener('click', (e) => {
 });
 function handleDrillSubmit(){
   const guess = parseInt(drillEntry, 10);
-  const answer = drillCurrentFact.a * drillCurrentFact.b;
+  const answer = drillCurrentFact.answer;
   drillTotal++;
   if(guess === answer){
     drillCorrect++;
@@ -1127,8 +1173,8 @@ document.getElementById('drill-restart-btn').onclick = () => {
 };
 function finishDrill(){
   drillLocked = true;
-  const isNewBest = recordPracticeResult(currentUser, drillNumbers, drillCorrect, drillTotal);
-  document.getElementById('practice-result-label').textContent = formatNumbersLabel(drillNumbers);
+  const isNewBest = recordPracticeResult(currentUser, drillNumbers, drillCorrect, drillTotal, drillOperation);
+  document.getElementById('practice-result-label').textContent = formatPracticeLabel(drillNumbers, drillOperation);
   document.getElementById('practice-result-correct').textContent = drillCorrect;
   document.getElementById('practice-best-badge').textContent = isNewBest ? '🌟 New personal best!' : '';
   showResultsScreen('practice');
@@ -1156,8 +1202,8 @@ document.getElementById('again-btn').onclick = () => {
     setupDrill();
     showScreen('screen-drill');
     document.getElementById('drill-start-overlay').style.display = 'flex';
-    document.getElementById('drill-label-chip').textContent = formatNumbersLabel(drillNumbers);
-    document.getElementById('drill-overlay-sub').textContent = `1 minute · ${formatNumbersLabel(drillNumbers)} · answer as many as you can.`;
+    document.getElementById('drill-label-chip').textContent = formatPracticeLabel(drillNumbers, drillOperation);
+    document.getElementById('drill-overlay-sub').textContent = `1 minute · ${formatPracticeLabel(drillNumbers, drillOperation)} · answer as many as you can.`;
   }
 };
 document.getElementById('new-numbers-btn').onclick = goToNumberPicker;
@@ -1258,7 +1304,7 @@ function renderPlayerDetail(name){
   if(combos.length){
     practiceHtml += `<div style="padding:14px 20px 4px; font-weight:800; color:var(--plum); font-size:12px; text-transform:uppercase; letter-spacing:0.03em;">⚡ Practice Mode bests</div>`;
     combos.forEach(c=>{
-      practiceHtml += `<div class="session-row"><span class="nums">${formatNumbersLabel(c.numbers)}</span><span>${c.bestCorrect} correct (best)</span></div>`;
+      practiceHtml += `<div class="session-row"><span class="nums">${formatPracticeLabel(c.numbers, c.operation || 'multiply')}</span><span>${c.bestCorrect} correct (best)</span></div>`;
     });
   }
 

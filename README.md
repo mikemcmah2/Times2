@@ -1,6 +1,6 @@
 # Times2
 
-A times-table practice app with two modes: **Grid Mode** (fill the full 1-12 grid, beat your best time) and **Practice Mode** (drill specific tables against a 1-minute clock).
+A times-table practice app with two modes: **Grid Mode** (fill the full 1-12 grid, beat your best time) and **Practice Mode** (drill multiplication or division facts against a 1-minute clock).
 
 ## Put this on GitHub Pages
 
@@ -15,9 +15,9 @@ A times-table practice app with two modes: **Grid Mode** (fill the full 1-12 gri
 - **Name entry**: type a new name (required), or pick a returning player from the dropdown.
 - **Mode select**: choose Grid Mode or Practice Mode each time you play.
 - **Grid Mode**: full 1-12 × 1-12 grid (144 squares), shuffled each round. One attempt per square — correct turns it green, wrong immediately reveals the answer in red and moves on. Best time + accuracy tracked per player on a leaderboard.
-- **Practice Mode**: pick any combination of tables. One fact at a time, 1-minute timer, with a live "✓ correct" counter alongside the clock. Correct answers advance instantly; wrong answers flash red for 2 seconds before moving on — and resurface again 2-3 facts later for a quick retry. A Restart button above the problem resets the round anytime. Best "correct in 1 minute" tracked per player per number combination.
+- **Practice Mode**: pick **Multiplication or Division**, then any combination of tables. One fact at a time, 1-minute timer, with a live "✓ correct" counter. Correct answers advance instantly; wrong answers flash red for 2 seconds before moving on — and resurface again 2-3 facts later for a quick retry. A Restart button above the problem resets the round anytime. Best "correct in 1 minute" tracked per player, per number combination, **per operation** (multiplication and division bests are kept completely separate).
 - **Results screen**: buttons are briefly disabled for 3 seconds after finishing. Includes a New Player button.
-- **History**: Grid Mode and Practice Mode quick-jump buttons at the top, a Grid Mode leaderboard, and a player dropdown showing individual stats — including Time Spent broken down by Today / This Week / This Month / This Quarter / This Year / All Time.
+- **History**: Grid Mode and Practice Mode quick-jump buttons at the top, a Grid Mode leaderboard, and a player dropdown showing individual stats — including Time Spent (Today / This Week / This Month / This Quarter / This Year / All Time) and every Practice Mode combination tried, labeled like "7s (×)" or "7s (÷)".
 
 ## App icon
 
