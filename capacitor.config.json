@@ -1,0 +1,14 @@
+{
+  "appId": "com.checkridesbymike.times2",
+  "appName": "Times2",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#FBF8F2",
+    "scrollEnabled": true,
+    "limitsNavigationsToAppBoundDomains": true
+  },
+  "plugins": {
+    "StatusBar": { "style": "LIGHT", "overlaysWebView": true }
+  }
+}

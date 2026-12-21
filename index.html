@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Times2</title>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -14,8 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Times2">
 <meta name="theme-color" content="#4A2168">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
 <style>
   :root{
     --plum:#4A2168;
@@ -40,7 +39,19 @@
     color: var(--ink);
     font-family: 'Nunito', -apple-system, "Segoe UI", sans-serif;
     overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-text-size-adjust: 100%;
   }
+  body{
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  input, textarea{ -webkit-user-select: text; user-select: text; }
+  button{ touch-action: manipulation; }
+  /* Keep content clear of the notch / Dynamic Island when no nav bar is showing */
+  #screen-name{ padding-top: env(safe-area-inset-top); }
   h1,h2,h3,.display{
     font-family: 'Fredoka', 'Nunito', sans-serif;
   }
@@ -55,7 +66,7 @@
     display:flex;
     align-items:center;
     justify-content:space-between;
-    padding: 12px 16px;
+    padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
     box-shadow: 0 2px 10px rgba(0,0,0,0.15);
     position: sticky; top:0; z-index: 50;
   }
@@ -328,6 +339,40 @@
   .key.back{ background: #f7e4e4; color: var(--red-dark); font-size: 24px; }
   .key.back:active{ background: #f0d0d0; }
 
+  /* ---------- FIT GRID MODE ON ONE SCREEN ----------
+     The grid scrolls inside its own card (following the active square) so the
+     keypad always stays in view, sized to the screen height. */
+  .key{ width: clamp(52px, 7dvh, 76px); height: clamp(52px, 7dvh, 76px); font-size: clamp(22px, 3dvh, 28px); }
+  #keypad, #drill-keypad{ row-gap: clamp(6px, 1dvh, 10px); }
+  #screen-practice{ min-height: 0; }
+  #screen-practice #practice-wrap{
+    height: calc(100dvh - var(--nav-h, 58px) - env(safe-area-inset-bottom));
+    padding-bottom: 10px;
+    flex: none;
+  }
+  #screen-practice .status-row{ margin-bottom: 8px; flex: none; }
+  #grid-card{ flex: 1 1 auto; min-height: 120px; display:flex; flex-direction:column; padding: 8px 6px; width:100%; }
+  #grid-scroll{ flex: 1 1 auto; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; padding: 0 2px 4px; }
+  table.grid{ --cell: min(52px, calc((min(100vw, 720px) - 48px) / 13)); }
+  table.grid th, table.grid td{ width: var(--cell); height: var(--cell); font-size: max(11px, calc(var(--cell) * 0.36)); }
+  table.grid tr:first-child th{ position: sticky; top: 0; z-index: 2; }
+  table.grid tr th:first-child{ position: sticky; left: 0; z-index: 2; }
+  table.grid tr:first-child th:first-child{ z-index: 3; }
+  #answer-area{ flex: none; margin-top: 10px; padding: 12px 16px 14px; width:100%; }
+  #grid-eq-row{ display:flex; align-items:center; justify-content:center; gap: 12px; flex-wrap: wrap; }
+  #grid-eq-row #equation{ margin: 0; }
+  #grid-eq-row #boxes-row{ margin: 0; }
+  #screen-practice .attempts-text{ display:none; }
+  #keypad{ margin-top: 12px; }
+
+  /* iPad: scale up the card-style screens so they use the bigger display */
+  @media (min-width: 768px) and (min-height: 900px){
+    #screen-name .wrap, #screen-mode .wrap, #screen-numbers .wrap,
+    #screen-drill .wrap, #screen-results .wrap, #screen-history .wrap{ zoom: 1.4; }
+    #screen-drill .key{ width: 76px; height: 76px; font-size: 28px; }
+  }
+
+  #nav{ margin-left: calc(-1 * env(safe-area-inset-left)); margin-right: calc(-1 * env(safe-area-inset-right)); padding-left: calc(16px + env(safe-area-inset-left)); padding-right: calc(16px + env(safe-area-inset-right)); }
   #start-overlay, .drill-overlay{
     position: fixed; inset:0; background: rgba(42,26,56,0.55);
     display:flex; align-items:center; justify-content:center; z-index: 40;
@@ -447,8 +492,10 @@
       </div>
     </div>
     <div id="answer-area">
-      <div id="equation">— × — =</div>
-      <div id="boxes-row"></div>
+      <div id="grid-eq-row">
+        <div id="equation">— × — =</div>
+        <div id="boxes-row"></div>
+      </div>
       <div class="attempts-text" id="attempts-text"></div>
       <div id="keypad">
         <button class="key" data-key="1">1</button>
@@ -590,7 +637,31 @@ function loadData(){
     return memoryFallback;
   }
 }
+/* =========================================================
+   NATIVE BRIDGE (iOS app via Capacitor; no-ops in a browser)
+========================================================= */
+const Native = (() => {
+  const cap = window.Capacitor;
+  const isApp = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
+  const P = (isApp && cap.Plugins) || {};
+  const safe = (fn) => { try{ const r = fn(); if(r && r.catch) r.catch(()=>{}); }catch(e){} };
+  return {
+    isApp,
+    tap(){ if(P.Haptics) safe(() => P.Haptics.impact({ style: 'LIGHT' })); },
+    wrong(){ if(P.Haptics) safe(() => P.Haptics.notification({ type: 'ERROR' })); },
+    success(){ if(P.Haptics) safe(() => P.Haptics.notification({ type: 'SUCCESS' })); },
+    // 'LIGHT' = dark text for light backgrounds; 'DARK' = light text for dark backgrounds
+    statusBar(style){ if(P.StatusBar) safe(() => P.StatusBar.setStyle({ style })); },
+    backup(json){ if(P.Preferences) safe(() => P.Preferences.set({ key: STORE_KEY, value: json })); },
+    async restore(){
+      if(!P.Preferences) return null;
+      try{ const r = await P.Preferences.get({ key: STORE_KEY }); return r && r.value; }catch(e){ return null; }
+    }
+  };
+})();
+
 function saveData(data){
+  try{ Native.backup(JSON.stringify(data)); }catch(e){}
   if(!storageAvailable){ memoryFallback = data; return; }
   try{
     localStorage.setItem(STORE_KEY, JSON.stringify(data));
@@ -734,6 +805,8 @@ function showScreen(id){
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   document.getElementById('nav').style.display = (id === 'screen-name') ? 'none' : 'flex';
+  Native.statusBar(id === 'screen-name' ? 'LIGHT' : 'DARK');
+  setNavHeight();
 }
 
 /* ---------- NAME SCREEN ---------- */
@@ -944,7 +1017,7 @@ function loadCell(index){
   clearHighlights();
   const cell = gridCells[index];
   const cellEl = document.getElementById(`cell-${cell.row}-${cell.col}`);
-  if(cellEl) cellEl.classList.add('active-cell');
+  if(cellEl){ cellEl.classList.add('active-cell'); keepCellInView(cellEl); }
   const rowHdr = document.getElementById('rowhdr-' + cell.row);
   const colHdr = document.getElementById('colhdr-' + cell.col);
   if(rowHdr) rowHdr.classList.add('active-hdr');
@@ -957,6 +1030,25 @@ function loadCell(index){
   currentEntry = '';
   renderSlots();
 }
+// Scroll the grid (not the page) so the active square is visible below the
+// sticky header row and right of the sticky header column.
+function keepCellInView(cellEl){
+  const box = document.getElementById('grid-scroll');
+  const hdr = document.querySelector('#grid-table tr:first-child th');
+  const hdrH = hdr ? hdr.offsetHeight : 0, hdrW = hdr ? hdr.offsetWidth : 0;
+  const cr = cellEl.getBoundingClientRect(), br = box.getBoundingClientRect();
+  const top = cr.top - br.top + box.scrollTop, left = cr.left - br.left + box.scrollLeft;
+  const h = cr.height, w = cr.width;
+  if(top - hdrH < box.scrollTop) box.scrollTop = top - hdrH - 4;
+  else if(top + h > box.scrollTop + box.clientHeight) box.scrollTop = top + h - box.clientHeight + 4;
+  if(left - hdrW < box.scrollLeft) box.scrollLeft = left - hdrW - 4;
+  else if(left + w > box.scrollLeft + box.clientWidth) box.scrollLeft = left + w - box.clientWidth + 4;
+}
+function setNavHeight(){
+  const nav = document.getElementById('nav');
+  if(nav.offsetHeight) document.documentElement.style.setProperty('--nav-h', nav.offsetHeight + 'px');
+}
+window.addEventListener('resize', setNavHeight);
 function clearHighlights(){
   document.querySelectorAll('.active-cell').forEach(e=>e.classList.remove('active-cell'));
   document.querySelectorAll('.active-hdr').forEach(e=>e.classList.remove('active-hdr'));
@@ -978,6 +1070,7 @@ document.getElementById('keypad').addEventListener('click', (e) => {
   const btn = e.target.closest('.key');
   if(!btn || btn.classList.contains('blank')) return;
   const key = btn.dataset.key;
+  Native.tap();
   if(key === 'back'){
     currentEntry = currentEntry.slice(0, -1);
     renderSlots();
@@ -999,6 +1092,7 @@ function handleSubmit(){
     correctCount++;
   } else {
     markCell(cell, 'revealed');
+    Native.wrong();
   }
   advance();
 }
@@ -1110,6 +1204,7 @@ document.getElementById('drill-keypad').addEventListener('click', (e) => {
   const btn = e.target.closest('.key');
   if(!btn || btn.classList.contains('blank')) return;
   const key = btn.dataset.key;
+  Native.tap();
   if(key === 'back'){
     drillEntry = drillEntry.slice(0, -1);
     renderDrillSlots(false);
@@ -1132,6 +1227,7 @@ function handleDrillSubmit(){
     nextDrillFact();
   } else {
     scheduleRetry(drillCurrentFact);
+    Native.wrong();
     drillLocked = true;
     renderDrillSlots(true);
     setTimeout(()=>{
@@ -1177,6 +1273,7 @@ function finishDrill(){
   document.getElementById('practice-result-label').textContent = formatPracticeLabel(drillNumbers, drillOperation);
   document.getElementById('practice-result-correct').textContent = drillCorrect;
   document.getElementById('practice-best-badge').textContent = isNewBest ? '🌟 New personal best!' : '';
+  if(isNewBest) Native.success();
   showResultsScreen('practice');
 }
 
@@ -1215,8 +1312,8 @@ document.getElementById('new-player-btn').onclick = switchPlayer;
 document.getElementById('nav-history').onclick = () => { renderHistory(); showScreen('screen-history'); };
 function switchPlayer(){
   currentUser = null;
+  showScreen('screen-name'); // logs any in-progress time first, which saves the player
   renderSavedNames();
-  showScreen('screen-name');
 }
 document.getElementById('nav-switch').onclick = switchPlayer;
 
@@ -1329,8 +1426,20 @@ function escapeHtml(str){
 }
 
 /* ---------- INIT ---------- */
-renderSavedNames();
-showScreen('screen-name');
+// In the iOS app, if the web view's storage was cleared (iOS can do this under
+// low storage), restore players and history from the native backup copy.
+(async () => {
+  if(Native.isApp && storageAvailable){
+    try{
+      if(!localStorage.getItem(STORE_KEY)){
+        const backup = await Native.restore();
+        if(backup){ JSON.parse(backup); localStorage.setItem(STORE_KEY, backup); }
+      }
+    }catch(e){}
+  }
+  renderSavedNames();
+  showScreen('screen-name');
+})();
 </script>
 </body>
 </html>

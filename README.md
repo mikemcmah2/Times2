@@ -25,6 +25,29 @@ Icon files are already linked from `index.html` and `manifest.json` — keep the
 
 **iPhone/iPad (Safari):** Share icon → **Add to Home Screen**. **Android (Chrome):** menu (⋮) → **Add to Home screen**.
 
+## iOS app (App Store)
+
+The `app-store` branch wraps this same page as a native iOS app with [Capacitor](https://capacitorjs.com). The web page stays the single source; `npm run build` copies it into `www/`, and Capacitor puts that inside the iOS app.
+
+**On a Mac (needs Xcode 16+ and Node 24+):**
+
+```bash
+git clone -b app-store https://github.com/mikemcmah2/Times2.git
+cd Times2
+npm install
+npm run sync      # builds www/ and copies it into the iOS project
+npm run open      # opens ios/App/App.xcodeproj in Xcode
+```
+
+In Xcode: select the **App** target → **Signing & Capabilities** → pick your team (bundle ID `com.checkridesbymike.times2`). Run it on a simulator or your iPhone to check it. Then **Product → Archive → Distribute App → App Store Connect → Upload**.
+
+After any change to `index.html`, run `npm run sync` again before archiving.
+
+Store listing text, privacy answers and screenshots: `store/APP-STORE-LISTING.md` and `store/screenshots/`.
+Privacy policy: `privacy.html` · Support page: `support.html` (both served by GitHub Pages).
+
 ## Notes
 
-Player names, sessions, and stats are saved in the browser's local storage, per device/browser.
+Player names, sessions, and stats are saved in the browser's local storage, per device/browser. In the iOS app they're also backed up to the app's native storage, so they survive iOS clearing web data.
+
+Fonts (Fredoka, Nunito) are bundled in `fonts/` under the SIL Open Font License, so the app works fully offline.
