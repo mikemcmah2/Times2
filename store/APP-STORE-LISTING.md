@@ -75,6 +75,7 @@ multiplication,division,math facts,kids,grid,drill,flash cards,homeschool,3rd gr
 
 **Screenshots** are in `store/screenshots/`:
 - iPhone 6.9" display: `iphone-1.png` … `iphone-5.png` (1320 × 2868)
+- iPhone medium (6.1"/6.3") display: `iphone-m-1.jpg` … `iphone-m-5.jpg` (1206 × 2622), required by Apple
 - iPad 13" display: `ipad-1.png` … `ipad-5.png` (2064 × 2752)
 
 Apple scales these down for smaller devices automatically.
